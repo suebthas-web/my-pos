@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>POS ร้านอาหาร + QR พร้อมเพย์</title>
+<meta name="claude:search" content="แอปคิดเงินสำหรับร้านอาหาร มีแท็บสั่งอาหาร สรุปรายรับ และตั้งค่า กดเลือกเมนูเพื่อรวมยอด แล้วแสดง QR พร้อมเพย์ตามยอดที่ต้องจ่าย บันทึกออเดอร์และดูรายรับวันนี้ โทนสีเขียวเข้มกับเหลือง ใช้งานบนมือถือ คล้ายระบบ POS ขนาดเล็ก">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f0;--card:#fff;--ink:#12241d;--mute:#5b6f66;--line:#d3dfd9;--acc:#0e5c46;--onacc:#fff;--hi:#f3b61f;--onhi:#2b2000;--warn:#b3261e;--tint:#e3f1ea;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1814;--card:#17261f;--ink:#e7f1ec;--mute:#92a79c;--line:#2a3f35;--acc:#4fd1a1;--onacc:#06231a;--warn:#ff8a80;--tint:#1d3a2f}}
+:root[data-theme="dark"]{--bg:#0e1814;--card:#17261f;--ink:#e7f1ec;--mute:#92a79c;--line:#2a3f35;--acc:#4fd1a1;--onacc:#06231a;--warn:#ff8a80;--tint:#1d3a2f}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Thai",system-ui,sans-serif;padding-bottom:170px}
+.hd{background:var(--acc);color:var(--onacc);padding:18px 18px 22px;border-radius:0 0 24px 24px}
+.hd small{opacity:.8;display:block}.hd b{font-size:1.5rem;font-weight:800;letter-spacing:.2px}
+main{max-width:560px;margin:0 auto;padding:16px}
+h2{font-size:1.05rem;margin:0 0 10px;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:4px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px}
+button.main{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:800;padding:14px 18px}
+button.full{width:100%}
+button.sm{padding:4px 11px;border-radius:10px}
+.row{display:flex;gap:8px}.grow{flex:1;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dish{position:relative;text-align:left;min-height:88px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;background:var(--card);border-radius:16px}
+.dish.on{background:var(--tint);box-shadow:inset 0 0 0 2px var(--acc)}
+.dn{font-weight:600;overflow-wrap:anywhere}.dp{color:var(--acc);font-weight:800;font-size:1.05rem}
+.bd{position:absolute;top:-6px;right:-6px;min-width:26px;height:26px;border-radius:13px;background:var(--hi);color:var(--onhi);font-weight:800;font-size:.9rem;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.item{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}.nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.sub{color:var(--mute);font-size:.85rem}
+.qty{display:flex;align-items:center;gap:8px}
+.empty{color:var(--mute);text-align:center;padding:14px 0;grid-column:1/-1}
+.total{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:1.6rem;margin:10px 0}
+.big{font-size:2.2rem;font-weight:800;color:var(--acc);line-height:1.2}
+.err{color:var(--warn);font-size:.9rem;min-height:1.2em;margin-top:6px}
+.cartbar{position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));max-width:536px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:10px 10px 10px 18px;display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.cartbar .ct{font-size:1.3rem;font-weight:800}.cartbar .cc{font-size:.85rem;opacity:.75}
+.cartbar button.main{background:var(--hi);color:var(--onhi);border-color:var(--hi)}
+.cartbar button.sm{background:transparent;color:var(--bg);border-color:transparent;text-decoration:underline}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav button{flex:1;border:0;border-radius:0;background:transparent;padding:10px 4px 8px;color:var(--mute);font-size:.8rem;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button span{font-size:1.4rem;line-height:1.2}
+.nav button.on{color:var(--acc);font-weight:800}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.panel{background:var(--bg);width:100%;max-width:560px;max-height:94%;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.qrwrap{text-align:center;margin:6px 0 12px}
+#qr{background:#fff;padding:14px;border-radius:16px;display:inline-block;border:1px solid var(--line)}
+#qr img,#qr canvas{display:block}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(16px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;z-index:30;display:none}
+.pill{display:inline-block;background:var(--tint);color:var(--acc);border-radius:20px;padding:2px 12px;font-size:.85rem;font-weight:600}
+.seg{display:flex;background:var(--tint);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;border-radius:10px;padding:8px;color:var(--mute);font-weight:600}
+.seg button.on{background:var(--acc);color:var(--onacc)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th{background:var(--tint);color:var(--acc);font-weight:800;text-align:left;padding:9px 10px;white-space:nowrap}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.r{text-align:right;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tfoot td{font-weight:800;border-top:2px solid var(--acc);border-bottom:0;padding-top:12px}
+.bar{height:6px;border-radius:3px;background:var(--tint);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--hi)}
+.rk{display:inline-flex;width:22px;height:22px;border-radius:11px;background:var(--hi);color:var(--onhi);font-size:.78rem;font-weight:800;align-items:center;justify-content:center;margin-right:8px}
+</style>
+</head>
+<body>
+<div class="hd"><small>ระบบคิดเงิน</small><b id="shopname">ร้านอาหาร</b></div>
+<main>
+  <section class="tab" id="t-sell">
+    <h2>เลือกเมนู</h2>
+    <div class="menu" id="menu"></div>
+  </section>
+
+  <section class="tab" id="t-sum" hidden>
+    <div class="card">
+      <div class="seg"><button id="rg-d" class="on">วันนี้</button><button id="rg-a">ทั้งหมด</button></div><label id="slbl">รายรับวันนี้</label>
+      <div class="big" id="stot">0.00 ฿</div>
+      <div class="sub" id="scnt"></div>
+    </div>
+    <div class="card"><h2>ตารางสรุปตามเมนู</h2><div class="tw" id="sitems"></div></div>
+    <div class="card"><h2>ตารางรายการขาย</h2><div class="tw" id="hlist"></div>
+      <button class="sm" id="hclear" style="margin-top:12px">ล้างประวัติทั้งหมด</button>
+    </div>
+  </section>
+
+  <section class="tab" id="t-set" hidden>
+    <div class="card">
+      <h2>ชื่อร้าน</h2>
+      <input id="shopin" placeholder="ชื่อร้านของคุณ">
+    </div>
+    <div class="card">
+      <h2>บัญชีรับเงิน</h2>
+      <div style="margin-bottom:10px"><span class="pill" id="accstat"></span></div>
+      <label for="pid">เบอร์พร้อมเพย์ (10 หลัก) หรือเลขบัตรประชาชน (13 หลัก)</label>
+      <input id="pid" inputmode="numeric" autocomplete="off" placeholder="เช่น 0812345678">
+      <div style="height:10px"></div>
+      <label for="qrf">หรืออัปโหลดรูป QR รับเงินของคุณ (เช่น จาก K PLUS)</label>
+      <input id="qrf" type="file" accept="image/*">
+      <div class="err" id="err0" style="color:var(--mute)"></div>
+      <button class="sm" id="defq">กลับไปใช้ QR เริ่มต้น</button>
+    </div>
+    <div class="card">
+      <h2>จัดการเมนู</h2>
+      <div class="row">
+        <div class="grow"><label for="nm">ชื่อเมนู</label><input id="nm" placeholder="เช่น ผัดไทย"></div>
+        <div style="width:100px"><label for="pr">ราคา (฿)</label><input id="pr" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <button class="main full" id="add" style="margin-top:10px;padding:11px">เพิ่มเมนู</button>
+      <div class="err" id="err1"></div>
+      <div id="mlist"></div>
+    </div>
+  </section>
+</main>
+
+<div class="cartbar" id="cartbar">
+  <div><div class="cc" id="cc"></div><div class="ct" id="ct"></div></div>
+  <div class="row" style="align-items:center"><button class="sm" id="cl">ล้าง</button><button class="main" id="pay">ชำระเงิน</button></div>
+</div>
+
+<nav class="nav">
+  <button id="n-sell" class="on" aria-label="ขาย"><span>🍜</span>สั่งอาหาร</button>
+  <button id="n-sum" aria-label="รายรับ"><span>📊</span>รายรับ</button>
+  <button id="n-set" aria-label="ตั้งค่า"><span>⚙️</span>ตั้งค่า</button>
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="panel">
+    <div class="top"><h2 style="margin:0">ออเดอร์</h2><button class="sm" id="sx">ปิด</button></div>
+    <div id="list"></div>
+    <div class="total"><span>ยอดที่ต้องจ่าย</span><span id="total"></span></div>
+    <div class="qrwrap"><div id="qr"></div><div class="sub" style="margin-top:8px">ให้ลูกค้าสแกนด้วยแอปธนาคาร</div></div>
+    <div class="err" id="qerr"></div>
+    <button class="main full" id="paid">รับเงินแล้ว บันทึกรายการ</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var DEF='00020101021129390016A000000677010111031500499922177518153037645802TH63045BF7';
+var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function fmt(n){return n.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fp(n){return n%1?fmt(n):n.toLocaleString('th-TH')}
+function ld(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+var items=[];
+var menu=ld('v2_menu',ld('pp_menu',[{name:'ผัดกะเพราหมูสับ',price:60},{name:'ข้าวมันไก่',price:50},{name:'ข้าวผัด',price:55},{name:'ต้มยำกุ้ง',price:120},{name:'ส้มตำ',price:50},{name:'ไก่ทอด',price:40},{name:'ชาเย็น',price:30},{name:'น้ำเปล่า',price:10}]));
+var hist=ld('v2_hist',ld('pp_hist',[]));
+var base=ld('v2_base',DEF),pid=ld('v2_pid',''),shop=ld('v2_shop','ร้านอาหาร');
+
+function total(){return Math.round(items.reduce(function(a,x){return a+x.price*x.qty},0)*100)/100}
+function count(){return items.reduce(function(a,x){return a+x.qty},0)}
+function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},1800)}
+
+/* ---- PromptPay payload ---- */
+function crc16(s){var c=0xFFFF;for(var i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(var j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021):(c<<1);c&=0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function tlv(id,v){return id+String(v.length).padStart(2,'0')+v}
+function ppPayload(id,amt){
+  var sub=id.length===13?tlv('02',id):tlv('01','0066'+id.slice(1));
+  var p=tlv('00','01')+tlv('01','12')+tlv('29',tlv('00','A000000677010111')+sub)+tlv('53','764')+tlv('54',amt.toFixed(2))+tlv('58','TH')+'6304';
+  return p+crc16(p);
+}
+function parseTLV(s){var o=[],i=0;while(i+4<=s.length){var id=s.substr(i,2),l=parseInt(s.substr(i+2,2),10);if(isNaN(l)||i+4+l>s.length)return null;o.push([id,s.substr(i+4,l)]);i+=4+l}return o}
+function withAmount(p,amt){
+  var f=parseTLV(p);if(!f)return p;
+  f=f.filter(function(x){return x[0]!=='54'&&x[0]!=='63'});
+  f.forEach(function(x){if(x[0]==='01')x[1]='12'});
+  f.push(['54',amt.toFixed(2)]);
+  f.sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0});
+  var s=f.map(function(x){return tlv(x[0],x[1])}).join('')+'6304';
+  return s+crc16(s);
+}
+function validId(s){return (s.length===10&&s[0]==='0')||s.length===13}
+function payload(t){return validId(pid)?ppPayload(pid,t):withAmount(base,t)}
+
+/* ---- tabs ---- */
+function show(t){
+  ['sell','sum','set'].forEach(function(k){$('t-'+k).hidden=k!==t;$('n-'+k).classList.toggle('on',k===t)});
+  if(t==='sum')renderHist();if(t==='set')renderSet();
+  cartUI();window.scrollTo(0,0);
+}
+['sell','sum','set'].forEach(function(k){$('n-'+k).onclick=function(){show(k)}});
+var curTab=function(){return !$('t-sell').hidden};
+
+/* ---- sell ---- */
+function qtyOf(x){var f=items.find(function(y){return y.name===x.name&&y.price===x.price});return f?f.qty:0}
+function renderMenu(){
+  var g=$('menu');g.innerHTML='';
+  if(!menu.length){g.appendChild(el('div','empty','ยังไม่มีเมนู ไปที่แท็บตั้งค่าเพื่อเพิ่มเมนู'));return}
+  menu.forEach(function(x){
+    var q=qtyOf(x),b=el('button','dish'+(q?' on':''));
+    b.appendChild(el('span','dn',x.name));b.appendChild(el('span','dp',fp(x.price)+' ฿'));
+    if(q)b.appendChild(el('span','bd',q));
+    b.onclick=function(){
+      var f=items.find(function(y){return y.name===x.name&&y.price===x.price});
+      if(f)f.qty++;else items.push({name:x.name,price:x.price,qty:1});
+      renderMenu();cartUI();
+    };
+    g.appendChild(b);
+  });
+}
+function cartUI(){
+  var n=count();
+  $('cartbar').style.display=(curTab()&&n)?'flex':'none';
+  $('cc').textContent=n+' รายการ';$('ct').textContent=fmt(total())+' ฿';
+}
+$('cl').onclick=function(){items=[];renderMenu();cartUI()};
+$('pay').onclick=function(){$('sheet').hidden=false;renderSheet()};
+$('sx').onclick=closeSheet;
+function closeSheet(){$('sheet').hidden=true}
+function renderSheet(){
+  var l=$('list');l.innerHTML='';
+  items.forEach(function(x,i){
+    var r=el('div','item'),nm=el('div','nm',x.name);nm.appendChild(el('div','sub',fp(x.price)+' ฿'));
+    var q=el('div','qty'),m=el('button','sm','−'),p=el('button','sm','+');
+    m.setAttribute('aria-label','ลดจำนวน');p.setAttribute('aria-label','เพิ่มจำนวน');
+    m.onclick=function(){x.qty--;if(x.qty<1)items.splice(i,1);after()};
+    p.onclick=function(){x.qty++;after()};
+    q.appendChild(m);q.appendChild(el('span','',x.qty));q.appendChild(p);
+    var s=el('div','',fmt(x.price*x.qty));s.style.cssText='min-width:80px;text-align:right';
+    r.appendChild(nm);r.appendChild(q);r.appendChild(s);l.appendChild(r);
+  });
+  var t=total();$('total').textContent=fmt(t)+' ฿';
+  var q=$('qr');q.innerHTML='';$('qerr').textContent='';
+  try{new QRCode(q,{text:payload(t),width:220,height:220,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}
+  catch(e){$('qerr').textContent='สร้าง QR ไม่สำเร็จ ตรวจสอบบัญชีรับเงินในแท็บตั้งค่า'}
+}
+function after(){if(!items.length){closeSheet()}else renderSheet();renderMenu();cartUI()}
+$('paid').onclick=function(){
+  if(!items.length)return;
+  hist.push({t:Date.now(),items:items.map(function(x){return{name:x.name,qty:x.qty,price:x.price}}),total:total()});
+  sv('v2_hist',hist);items=[];closeSheet();renderMenu();cartUI();toast('บันทึกรายการแล้ว');
+};
+
+/* ---- summary ---- */
+var range='d';
+function renderHist(){
+  var td=new Date().toDateString();
+  var data=range==='d'?hist.filter(function(h){return new Date(h.t).toDateString()===td}):hist.slice();
+  var sum=data.reduce(function(s,h){return s+h.total},0);
+  $('slbl').textContent=range==='d'?'รายรับวันนี้':'รายรับทั้งหมด';
+  $('rg-d').classList.toggle('on',range==='d');$('rg-a').classList.toggle('on',range==='a');
+  $('stot').textContent=fmt(sum)+' ฿';
+  var nItems=data.reduce(function(s,h){return s+h.items.reduce(function(a,x){return a+x.qty},0)},0);
+  $('scnt').textContent=data.length+' ออเดอร์ | '+nItems+' รายการ | เฉลี่ย '+fmt(data.length?sum/data.length:0)+' ฿ ต่อออเดอร์';
+  var agg={};
+  data.forEach(function(h){h.items.forEach(function(x){var k=x.name+'|'+x.price;var a=agg[k]||(agg[k]={name:x.name,price:x.price,qty:0});a.qty+=x.qty})});
+  var rows=Object.keys(agg).map(function(k){return agg[k]}).sort(function(a,b){return b.qty*b.price-a.qty*a.price});
+  var si=$('sitems');si.innerHTML='';
+  if(!rows.length){si.appendChild(el('div','empty','ยังไม่มีข้อมูล'))}
+  else{
+    var tb=el('table'),th=el('thead'),hr=el('tr');
+    ['เมนู','จำนวน','ราคา','รวม'].forEach(function(t,i){hr.appendChild(el('th',i?'r':'',t))});
+    th.appendChild(hr);tb.appendChild(th);
+    var body=el('tbody');
+    rows.forEach(function(r,i){
+      var tr=el('tr'),sub=r.qty*r.price,c1=el('td');
+      c1.appendChild(el('span','rk',i+1));c1.appendChild(document.createTextNode(r.name));
+      var bar=el('div','bar'),fill=el('i');fill.style.width=(sum?Math.round(sub/sum*100):0)+'%';
+      bar.appendChild(fill);c1.appendChild(bar);
+      tr.appendChild(c1);tr.appendChild(el('td','r',r.qty));tr.appendChild(el('td','r',fp(r.price)));tr.appendChild(el('td','r',fmt(sub)));
+      body.appendChild(tr);
+    });
+    tb.appendChild(body);
+    var tf=el('tfoot'),fr=el('tr');
+    fr.appendChild(el('td','','รวม'));fr.appendChild(el('td','r',nItems));fr.appendChild(el('td'));fr.appendChild(el('td','r',fmt(sum)));
+    tf.appendChild(fr);tb.appendChild(tf);si.appendChild(tb);
+  }
+  var hl=$('hlist');hl.innerHTML='';
+  if(!data.length){hl.appendChild(el('div','empty','ยังไม่มีรายการขาย'));return}
+  var t2=el('table'),h2=el('thead'),r2=el('tr');
+  ['เวลา','รายการ','ยอด',''].forEach(function(t,i){r2.appendChild(el('th',i===2?'r':'',t))});
+  h2.appendChild(r2);t2.appendChild(h2);
+  var b2=el('tbody');
+  data.slice().reverse().forEach(function(h){
+    var tr=el('tr'),d=new Date(h.t);
+    var hm=d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+    var tm=range==='d'?hm:d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+hm;
+    var c0=el('td','',tm);c0.style.whiteSpace='nowrap';tr.appendChild(c0);
+    tr.appendChild(el('td','',h.items.map(function(x){return x.name+(x.qty>1?' ×'+x.qty:'')}).join(', ')));
+    tr.appendChild(el('td','r',fmt(h.total)));
+    var x=el('button','sm','✕');x.setAttribute('aria-label','ลบรายการ');
+    x.onclick=function(){hist.splice(hist.indexOf(h),1);sv('v2_hist',hist);renderHist()};
+    var c3=el('td');c3.appendChild(x);tr.appendChild(c3);b2.appendChild(tr);
+  });
+  t2.appendChild(b2);hl.appendChild(t2);
+}
+$('rg-d').onclick=function(){range='d';renderHist()};
+$('rg-a').onclick=function(){range='a';renderHist()};
+$('hclear').onclick=function(){
+  var b=$('hclear');
+  if(hist.length&&b.dataset.c!=='1'){b.dataset.c='1';b.textContent='กดอีกครั้งเพื่อลบทั้งหมด';return}
+  hist=[];sv('v2_hist',hist);b.dataset.c='';b.textContent='ล้างประวัติทั้งหมด';renderHist();
+};
+
+/* ---- settings ---- */
+function renderSet(){
+  $('shopin').value=shop;
+  $('accstat').textContent=validId(pid)?'ใช้พร้อมเพย์ ลงท้าย '+pid.slice(-4):'ใช้บัญชีจาก QR ของคุณ';
+  var l=$('mlist');l.innerHTML='';l.style.marginTop='8px';
+  menu.forEach(function(x,i){
+    var r=el('div','item');r.appendChild(el('div','nm',x.name));r.appendChild(el('b','',fp(x.price)+' ฿'));
+    var d=el('button','sm','ลบ');d.onclick=function(){menu.splice(i,1);sv('v2_menu',menu);renderSet();renderMenu()};
+    r.appendChild(d);l.appendChild(r);
+  });
+}
+function setShop(){$('shopname').textContent=shop||'ร้านอาหาร'}
+$('shopin').oninput=function(){shop=this.value;sv('v2_shop',shop);setShop()};
+$('add').onclick=function(){
+  var n=$('nm').value.trim(),p=parseFloat($('pr').value);
+  if(!n||!(p>0)){$('err1').textContent='ใส่ชื่อเมนูและราคาที่มากกว่า 0';return}
+  $('err1').textContent='';menu.push({name:n,price:p});sv('v2_menu',menu);
+  $('nm').value='';$('pr').value='';renderSet();renderMenu();toast('เพิ่มเมนูแล้ว');
+};
+$('pid').value=pid;
+$('pid').oninput=function(){pid=this.value.replace(/\D/g,'');sv('v2_pid',pid);$('accstat').textContent=validId(pid)?'ใช้พร้อมเพย์ ลงท้าย '+pid.slice(-4):'ใช้บัญชีจาก QR ของคุณ'};
+$('defq').onclick=function(){base=DEF;pid='';$('pid').value='';sv('v2_base',base);sv('v2_pid','');$('err0').textContent='กลับมาใช้ QR เริ่มต้นแล้ว';renderSet()};
+$('qrf').onchange=function(){
+  var file=this.files[0];if(!file)return;
+  if(typeof jsQR==='undefined'){$('err0').textContent='โหลดตัวอ่าน QR ไม่ได้ ลองใช้เบอร์พร้อมเพย์แทน';return}
+  var fr=new FileReader();
+  fr.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var sc=Math.min(1,1200/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      var g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);
+      var d=g.getImageData(0,0,c.width,c.height),r=jsQR(d.data,c.width,c.height);
+      if(r&&r.data&&parseTLV(r.data)){base=r.data;pid='';$('pid').value='';sv('v2_base',base);sv('v2_pid','');$('err0').textContent='อ่าน QR สำเร็จ ใช้บัญชีจาก QR นี้รับเงิน';renderSet()}
+      else $('err0').textContent='อ่าน QR ไม่ได้ ลองรูปที่ชัดและเห็น QR ทั้งอัน';
+    };
+    img.onerror=function(){$('err0').textContent='เปิดรูปนี้ไม่ได้'};
+    img.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+};
+
+setShop();renderMenu();cartUI();
+</script>
+</body>
+</html>
